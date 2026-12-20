@@ -675,6 +675,7 @@ body.shake .cel-card{animation:shakeIt .5s 1.05s}
   .modal-card{box-shadow:none;border:0;max-height:none;background:#fff;color:#000}
   .x,.m-foot{display:none}
 }
+.mus-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mus-row #musName{font-weight:600;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -845,7 +846,7 @@ async function initStorage(){
   IDB=await idbOpen();
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   // migrate old localStorage photos into IndexedDB
-  if(IDB){ for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i); if(k&&k.startsWith(PHOTO)){const v=localStorage.getItem(k), no=k.slice(PHOTO.length); if(await idbPut('photos',no,v)) localStorage.removeItem(k);}} PHOTOS=await idbAll('photos'); }
+  if(IDB){ for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i); if(k&&k.startsWith(PHOTO)){const v=localStorage.getItem(k), no=k.slice(PHOTO.length); if(await idbPut('photos',no,v)) localStorage.removeItem(k);}} PHOTOS=await idbAll('photos'); try{ MUSIC=await idbGet('kv','posterMusic'); }catch(e){} }
   else { for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k&&k.startsWith(PHOTO)) PHOTOS[k.slice(PHOTO.length)]=localStorage.getItem(k);} }
   const changed=await recoverState();
   if(changed) toast('Auction progress recovered');
@@ -1473,6 +1474,7 @@ function showSettings(){
     <div class="row"><div class="fld"><label>Raise steps (\u20B9, comma separated)</label><input id="cIncs" value="${c.incs.join(', ')}"></div><div class="fld"><label>Max squad size (0 = no limit)</label><input id="cMax" type="number" min="0" value="${c.maxSquad}"></div></div>
     <div class="row"><div class="fld"><label>Roulette spin (seconds, 0 = off)</label><input id="cSpin" type="number" min="0" max="15" step="0.5" value="${c.spin}"></div><div class="fld"><label>Raise timer (seconds, 0 = off)</label><input id="cTimer" type="number" min="0" max="300" step="5" value="${c.timer}"></div></div>
     <div class="row"><div class="fld"><label>Opening think time (seconds, 0 = same as raise)</label><input id="cThink" type="number" min="0" max="600" step="5" value="${c.think}"></div><div class="fld"><label>Poster screen</label><label class="chk"><input id="cPoster" type="checkbox" ${c.poster!==false?'checked':''}> Show the poster when the page opens</label></div><div class="fld"><label>Poster after idle (minutes, 0 = off)</label><input id="cIdle" type="number" min="0" max="60" step="1" value="${c.idle??5}"></div></div><div class="row"><div class="fld"><label>Sponsor shows</label><label class="chk"><input id="cSpons" type="checkbox" ${c.sponsors!==false?'checked':''}> Show sponsors in the spin (2 s each) and on each chit</label></div></div>
+    <div class="row"><div class="fld"><label>Poster screen music</label><div class="mus-row"><span id="musName">${MUSIC?esc(MUSIC.name):'Built-in TPL anthem'}</span><label class="btn ghost">Choose your own song<input type="file" accept="audio/*" hidden onchange="setMusic(this)"></label><button class="btn ghost" id="musClear" onclick="clearMusic()" ${MUSIC?'':'hidden'}>Use built-in</button></div><div class="note">Pick an MP3 or other audio file from this laptop. It loops on the poster screen, is saved on this laptop and works offline.</div></div></div>
     <div class="note">With a squad size set, a team's max bid keeps back enough purse to buy its remaining slots at base price.</div>
   </div>
   <div class="lbl" style="margin:18px 0 8px">Backup and safety</div>
@@ -1715,6 +1717,7 @@ const AM_CH=[[50,53,57],[46,50,53],[48,52,55],[45,49,52]];
 function amStart(){
   if(!S.sound||AM||$('#attract').classList.contains('hidden')) return;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume().catch(()=>{}); }catch(e){return;}
+  if(MUSIC&&MUSIC.blob){ AM=amCustom(); return; }
   const m=AC.createGain(), comp=AC.createDynamicsCompressor(); m.gain.setValueAtTime(0,AC.currentTime); m.gain.linearRampToValueAtTime(.55,AC.currentTime+1.5); m.connect(fxBus());
   AM={m,next:AC.currentTime+.15,step:0}; AM.timer=setInterval(amSched,90);
 }
@@ -1737,12 +1740,23 @@ function amSched(){
     AM.next+=sp; AM.step++;
   }
 }
+let MUSIC=null;
+async function setMusic(inp){ const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|webm)$/i.test(f.name)){ toast('Please choose an audio file'); return; }
+  MUSIC={name:f.name, blob:f}; const ok=IDB&&await idbPut('kv','posterMusic',MUSIC);
+  $('#musName').textContent=f.name; $('#musClear').hidden=false;
+  toast(ok?'Poster music saved on this laptop':'Poster music set for this session only'); if(AM){ amStop(); setTimeout(amStart,900); } }
+async function clearMusic(){ MUSIC=null; if(IDB) await idbDel('kv','posterMusic'); $('#musName').textContent='Built-in TPL anthem'; $('#musClear').hidden=true; toast('Back to the built-in anthem'); if(AM){ amStop(); setTimeout(amStart,900); } }
+function amCustom(){ const el=new Audio(URL.createObjectURL(MUSIC.blob)); el.loop=true; el.volume=0;
+  const a={custom:el}; a.fade=setInterval(()=>{ el.volume=Math.min(.9,el.volume+.05); if(el.volume>=.9) clearInterval(a.fade); },80);
+  el.play().catch(()=>{}); return a; }
 function amStop(){ if(!AM) return; const a=AM; AM=null; clearInterval(a.timer);
+  if(a.custom){ clearInterval(a.fade); const el=a.custom; const f=setInterval(()=>{ el.volume=Math.max(0,el.volume-.08); if(el.volume<=0){ clearInterval(f); el.pause(); URL.revokeObjectURL(el.src); } },70); return; }
   try{ const t=AC.currentTime; a.m.gain.cancelScheduledValues(t); a.m.gain.setValueAtTime(a.m.gain.value,t); a.m.gain.linearRampToValueAtTime(0,t+.8); }catch(e){}
   setTimeout(()=>{ try{a.m.disconnect();}catch(e){} },1000); }
-function amWhoosh(){ if(!AM||AC.state!=='running') return; const t=AC.currentTime+.03; const hero=$('#attract .scene.on.s-hero');
+function amWhoosh(){ if(!AM||AM.custom||AC.state!=='running') return; const t=AC.currentTime+.03; const hero=$('#attract .scene.on.s-hero');
   if(hero){ ROCK.impact(t,AM.m,1); ROCK.power(t,40,1.4,AM.m,1); ROCK.brass(t,[64,67,71,76],1,AM.m,1); } else { ROCK.fill(t,AM.m,.8); ROCK.impact(t+.7,AM.m,.7); } }
-function amChime(){ if(!AM||AC.state!=='running') return; const t=AC.currentTime+.02; ROCK.tom(t,AM.m,.8,170); ROCK.tom(t+.12,AM.m,.8,120); ROCK.crash(t+.24,AM.m,.45); }
+function amChime(){ if(!AM||AM.custom||AC.state!=='running') return; const t=AC.currentTime+.02; ROCK.tom(t,AM.m,.8,170); ROCK.tom(t+.12,AM.m,.8,120); ROCK.crash(t+.24,AM.m,.45); }
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(AM&&AC&&AC.state==='suspended') AC.resume().catch(()=>{}); },true));
 function startParticles(){
   const c=$('#attract .at-canvas'); if(!c) return; const x=c.getContext('2d'); let W=c.width=innerWidth, H=c.height=innerHeight;
