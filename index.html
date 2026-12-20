@@ -740,6 +740,17 @@ body.shake .cel-card{animation:shakeIt .5s 1.05s}
 .tav.md{width:30px;height:40px;border-radius:6px}.tav.lg{width:60px;height:80px;border-radius:9px;border-width:2px}
 .cel-team .tav{width:1.15em;height:1.5em;margin-right:.35em;vertical-align:-.3em;border-radius:.18em}
 .r-team .tav{margin-right:8px;vertical-align:-8px}
+.pm-search{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 10px;position:sticky;top:-26px;z-index:2;padding:10px 0;background:linear-gradient(180deg,#0d1939 80%,rgba(13,25,57,0))}
+.pm-sbox{position:relative;flex:1;min-width:240px}
+.pm-sbox svg{position:absolute;left:12px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.pm-sbox input{width:100%;height:42px;border-radius:11px;border:1px solid var(--line2);background:#091230;color:var(--text);padding:0 36px 0 38px;font:500 14px var(--ui)}
+.pm-sbox input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.18)}
+.pm-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:8px;background:rgba(255,255,255,.07);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.pm-fil{display:flex;gap:4px;padding:3px;border:1px solid var(--line2);border-radius:11px;background:rgba(255,255,255,.03)}
+.pm-fil button{border:0;background:none;color:var(--muted);font:600 13px var(--ui);padding:7px 12px;border-radius:8px;cursor:pointer}
+.pm-fil button.on{background:var(--gold);color:#1a1300}
+.pm-hits{font-size:12.5px;color:var(--muted);font-weight:600;min-width:52px}
+.pm-row[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -1763,7 +1774,8 @@ function showPlayers(){
   backTo=null;
   const rows=DATA.map(b=>{const p=P(b.no), st=status(b.no), sale=S.sales[b.no], t=sale&&team(sale.team), on=S.cur&&S.cur.no===b.no;
     const ini=p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-    return `<div class="pm-row ${st}">
+    const q=[p.no,'#'+p.no,p.name,p.age&&('age '+p.age),p.bat,p.cat,t&&t.name,sale&&(sale.ret?'retained':'bik gaya sold'),st==='unsold'&&'unsold',on&&'on the block'].filter(Boolean).join(' ').toLowerCase();
+    return `<div class="pm-row ${st}" data-q="${esc(q)}" data-st="${on?'open':st}">
       <b class="pm-no">${p.no}</b>
       <span class="pm-ph" onclick="pickPhoto(${p.no},true)" title="Add or change photo">${p.photo?`<img src="${p.photo}" alt="">`:`<i>${ini}</i>`}</span>
       <span class="pm-nm"><strong>${esc(p.name)}</strong><small>${[p.age&&('Age '+esc(p.age)),esc(p.bat||''),esc(p.cat||'')].filter(Boolean).join(' &middot; ')||'No details yet'}</small></span>
@@ -1782,9 +1794,22 @@ function showPlayers(){
     </div>
     <div class="pm-btns"><button class="btn gold" onclick="addPlayer(true)">Add and choose photo</button><button class="btn ghost" onclick="addPlayer(false)">Add without photo</button></div>
   </div>
-  <div class="pm-list">${rows||'<div class="note">No players yet</div>'}</div>
+  <div class="pm-search"><div class="pm-sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pmQ" placeholder="Search by name, chit number, age, style, category or team" value="${esc(PMQ.q)}" oninput="PMQ.q=this.value; filterPlayers()" onkeydown="if(event.key==='Escape'&&this.value){event.stopPropagation();this.value='';PMQ.q='';filterPlayers();}" autocomplete="off"><button class="pm-clr" id="pmClr" onclick="PMQ.q='';$('#pmQ').value='';filterPlayers();$('#pmQ').focus()" title="Clear" hidden>&times;</button></div>
+    <div class="pm-fil">${[['all','All'],['open','Open'],['sold','Bik gaya'],['unsold','Unsold']].map(([k,v])=>`<button class="${PMQ.f===k?'on':''}" data-f="${k}" onclick="PMQ.f='${k}';filterPlayers()">${v}</button>`).join('')}</div><span class="pm-hits" id="pmHits"></span></div>
+  <div class="pm-list">${rows||'<div class="note">No players yet</div>'}<div class="note pm-none" id="pmNone" hidden>No player matches your search.</div></div>
   <div class="m-foot"><span class="note">${started()?'Auction has started, so removing a player keeps the other chit numbers.':'Before the auction starts, numbers close up automatically when you remove a player.'}</span><span class="sp"></span>${gaps?`<button class="btn ghost" onclick="renumber()">Renumber 1 to ${DATA.length}</button>`:''}<button class="btn gold" onclick="closeModal()">Done</button></div>`);
-  $('#modalCard').classList.add('pm');
+  $('#modalCard').classList.add('pm'); filterPlayers();
+  if(PMQ.q) setTimeout(()=>{const i=$('#pmQ'); if(i){i.focus(); i.setSelectionRange(i.value.length,i.value.length);}},30);
+}
+const PMQ={q:'',f:'all'};
+function filterPlayers(){
+  const words=PMQ.q.toLowerCase().trim().split(/\s+/).filter(Boolean); let n=0, tot=0;
+  document.querySelectorAll('#modalCard .pm-row').forEach(r=>{ tot++; const q=r.dataset.q||'', st=r.dataset.st;
+    const ok=(PMQ.f==='all'||st===PMQ.f)&&words.every(w=>/^#?\d+$/.test(w)?(' '+q+' ').includes(' '+w.replace('#','')+' ')||q.includes('#'+w.replace('#','')):q.includes(w));
+    r.hidden=!ok; if(ok) n++; });
+  document.querySelectorAll('#modalCard .pm-fil button').forEach(b=>b.classList.toggle('on',b.dataset.f===PMQ.f));
+  const h=$('#pmHits'); if(h) h.textContent=(words.length||PMQ.f!=='all')?`${n} of ${tot}`:'';
+  const z=$('#pmNone'); if(z) z.hidden=n>0||!tot; const c=$('#pmClr'); if(c) c.hidden=!PMQ.q;
 }
 function nextNo(){return DATA.reduce((m,p)=>Math.max(m,p.no),0)+1;}
 function addPlayer(withPhoto){
