@@ -1810,7 +1810,13 @@ setInterval(()=>{ const m=+S.cfg.idle||0; if(m>0 && !S.cur && !spinning && $('#a
 function attractHTML(){
   const pl=DATA.map(b=>P(b.no)).filter(p=>p.photo).slice(0,24);
   const sp=SPONSORS.map((s,i)=>`<div class="spx" data-i="${i}"><div class="spx-f"><img src="${s.img}" alt=""><i class="spx-sh"></i></div></div>`).join('');
-  const tm=S.teams.map((t,i)=>`<div class="tmc" style="--i:${i};--tc:${t.color}"><div class="tm-crest"><span>${esc(t.name.split(/\s+/).filter(w=>w&&!/^ke$/i.test(w)).map(w=>/^\d+$/.test(w)?w:w[0]).join("").toUpperCase().slice(0,4))}</span></div><div class="tm-n">${esc(t.name)}</div><div class="tm-p">${inr(S.cfg.purse)} purse</div></div>`).join('');
+  const tm=teamCards();
+  return attractBody(pl,sp,tm);
+}
+function teamCards(){
+  return S.teams.map((t,i)=>`<div class="tmc" style="--i:${i};--tc:${t.color}"><div class="tm-crest"><span>${esc(t.name.split(/\s+/).filter(w=>w&&!/^ke$/i.test(w)).map(w=>/^\d+$/.test(w)?w:w[0]).join("").toUpperCase().slice(0,4))}</span></div><div class="tm-n">${esc(t.name)}</div><div class="tm-p">${inr(S.cfg.purse)} purse</div></div>`).join('');
+}
+function attractBody(pl,sp,tm){
   const tick=[`<b>Trident Premier League</b> Season 1`, `Player auction <b>live today</b>`, ...SPONSORS.map(s=>`<b>${esc(s.name)}</b> ${esc(s.role)}`), ...S.teams.map(t=>`<i style="background:${t.color}"></i><b>${esc(t.name)}</b>`), `League from <b>${EVENT.league}</b>`].map(x=>`<span>${x}</span>`).join('<em>&#9670;</em>');
   return `<canvas class="at-canvas"></canvas>
   <div class="at-beam b1"></div><div class="at-beam b2"></div><div class="at-pitch"></div>
@@ -1819,7 +1825,7 @@ function attractHTML(){
   <div class="at-stage">
     <div class="scene s-hero"><img class="h-logo" src="${LOGO}" alt="Trident Premier League"><div class="h-kick">Welcome to the</div><div class="h-title">Player Auction</div><div class="h-date"><span class="live"><i></i>Live today</span>${EVENT.auction}</div></div>
     <div class="scene s-sp"><div class="s-k">With thanks to</div><div class="s-h">Our Sponsors</div><div class="sp-stage"><div class="sp-rays"></div><div class="sp-podium"></div>${sp}<div class="sp-spark"></div></div><div class="sp-cap"><div class="sp-cn"></div><div class="sp-cr"></div></div></div>
-    <div class="scene s-tm"><div class="s-k">${S.teams.length} teams &middot; 1 trophy</div><div class="s-h">The Contenders</div><div class="tm-row">${tm}</div></div>
+    <div class="scene s-tm"><div class="s-k">${S.teams.length} teams &middot; 1 trophy</div><div class="s-h">The Contenders</div><div class="tm-row" id="tmRow">${tm}</div></div>
     <div class="scene s-ss"><div class="s-k">Trident Premier League &middot; Season 1</div><div class="s-h">The Battle Begins</div><div class="ss-date"><small>League kicks off</small>${EVENT.league}<em>Tentative date</em></div><div class="ss-stats"><div><b>${DATA.length}</b>Players</div><div><b>${S.teams.length}</b>Teams</div><div><b>${inr(S.cfg.base)}</b>Base price</div><div><b>${inr(S.cfg.purse)}</b>Purse per team</div></div></div>
     ${pl.length?`<div class="scene s-pl"><div class="s-k">${DATA.length} players &middot; one auction</div><div class="s-h">Meet the Players</div><div class="pl-grid">${pl.map((p,i)=>`<div class="plc" style="--i:${i}"><img src="${p.photo}" alt=""><span>${esc(p.name)}</span></div>`).join('')}</div></div>`:''}
     <div class="scene s-cr"><div class="s-k">Trident Premier League &middot; Season 1</div><div class="s-h">The Team Behind TPL</div><div class="crg crg-top"><small>Developed &amp; Consulted by</small><div class="crg-row"><div class="crc" style="--d:0"><span class="crm">VS</span><b>Vipulpratap Singh</b><em>Tech Consultant</em></div><div class="crc" style="--d:1"><span class="crm">KP</span><b>Kishan Panchal</b><em>Tech Consultant</em></div></div></div><div class="crg-pair"><div class="crg"><small>Organized by</small><div class="crg-row"><div class="crc" style="--d:2"><span class="crm">KB</span><b>Keyur Bagra</b></div></div></div><div class="crg"><small>Supported by</small><div class="crg-row"><div class="crc" style="--d:3"><span class="crm">DL</span><b>Divyanshu Lath</b></div></div></div></div></div>
@@ -1841,6 +1847,7 @@ function hideAttract(){
 function nextScene(manual, dir, to){
   const a=$('#attract'), sc=[...a.querySelectorAll('.scene')]; if(!sc.length) return;
   attractScene = to!=null ? to : (attractScene+(dir||1)+sc.length)%sc.length;
+  if(sc[attractScene].classList.contains('s-tm')){ const r=$('#tmRow'); if(r){ r.innerHTML=teamCards(); const k=r.parentNode.querySelector('.s-k'); if(k) k.innerHTML=S.teams.length+' teams &middot; 1 trophy'; } }
   sc.forEach((x,i)=>x.classList.toggle('on',i===attractScene));
   a.querySelectorAll('.at-dots i').forEach((x,i)=>x.classList.toggle('on',i===attractScene));
   clearTimeout(attractT); attractT=setTimeout(()=>nextScene(), sc[attractScene].classList.contains('s-sp')?SPONSORS.length*2600+600:sc[attractScene].classList.contains('s-pl')?10000:sc[attractScene].classList.contains('s-cr')?9000:7500);
