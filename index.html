@@ -460,19 +460,19 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;border-radius:5px;border:1
 .at-track em{color:var(--gold);font-style:normal;font-size:1.2vh}
 @keyframes tick{to{transform:translateX(-50%)}}
 @media (max-aspect-ratio:4/3){.sp-row,.tm-row{flex-wrap:wrap;gap:3vh}.spc{width:22vh}.spc-img{height:26vh}.pl-grid{grid-template-columns:repeat(6,10vh)}.h-title{font-size:10vh}.ss-stats{flex-wrap:wrap;justify-content:center}}
-.cr{position:relative;overflow:hidden;display:flex;align-items:stretch;gap:3.2vh;margin-top:2.8vh;padding:1.8vh 3.6vh;border-radius:2vh;background:linear-gradient(180deg,rgba(22,36,80,.78),rgba(8,14,36,.9));border:1px solid rgba(245,196,81,.5);box-shadow:0 2vh 5vh rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);animation:upIn .8s 1.7s both}
-.cr:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,224,138,.16) 50%,transparent 60%);transform:translateX(-100%);animation:crSh 5s 2.6s infinite;pointer-events:none}
+.crg{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:1.8vh;padding:2.2vh 4vh 2.6vh;border-radius:2.2vh;background:linear-gradient(180deg,rgba(22,36,80,.72),rgba(8,14,36,.88));border:1px solid rgba(245,196,81,.45);box-shadow:0 2vh 5vh rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);animation:upIn .8s .45s both}
+.crg:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,224,138,.14) 50%,transparent 60%);transform:translateX(-100%);animation:crSh 5s 2s infinite;pointer-events:none}
 @keyframes crSh{0%{transform:translateX(-100%)}35%,100%{transform:translateX(100%)}}
-.cr-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh}
-.cr small{font-size:1.25vh;font-weight:700;letter-spacing:.35vh;text-transform:uppercase;color:var(--gold)}
-.cr-names{display:flex;gap:2.8vh}
-.cr-names div{display:flex;flex-direction:column;align-items:center}
-.cr b{font-family:var(--disp);font-weight:700;font-size:2.9vh;line-height:1.05;letter-spacing:.12vh;color:#fff;text-transform:uppercase;white-space:nowrap}
-.cr em{font-style:normal;font-size:1.15vh;font-weight:600;letter-spacing:.22vh;color:#b9c4e4;text-transform:uppercase;margin-top:.4vh}
-.cr-sep{width:1px;background:linear-gradient(transparent,rgba(245,196,81,.65),transparent)}
-.s-pl .s-h{font-size:7vh;margin:.6vh 0 2.4vh}
-.s-pl .pl-grid{grid-template-columns:repeat(8,10.5vh);gap:1.2vh}
-@media (max-aspect-ratio:4/3){.s-pl .pl-grid{grid-template-columns:repeat(6,8.5vh)}.s-pl .plc:nth-child(n+19){display:none}.cr{flex-wrap:wrap;justify-content:center;gap:1.6vh 3vh;padding:1.4vh 2.4vh;margin-top:2vh}.cr-sep{display:none}.cr b{font-size:2.5vh}}
+.crg small{font-size:1.5vh;font-weight:700;letter-spacing:.45vh;text-transform:uppercase;color:var(--gold)}
+.crg-row{display:flex;gap:6vh}
+.crg-pair{display:flex;gap:3vh;margin-top:2.6vh}
+.crg-pair .crg{min-width:30vh;animation-delay:.75s}
+.crc{display:flex;flex-direction:column;align-items:center;animation:upIn .7s calc(.7s + var(--d)*.18s) both}
+.crm{display:grid;place-items:center;width:9vh;height:9vh;border-radius:50%;margin-bottom:1.3vh;font-family:var(--disp);font-weight:800;font-size:3.6vh;letter-spacing:.1vh;color:#1b1300;background:linear-gradient(160deg,#ffe9a8,var(--gold) 50%,var(--gold2));box-shadow:0 0 0 .5vh rgba(245,196,81,.18),0 1.2vh 3vh rgba(0,0,0,.5)}
+.crc b{font-family:var(--disp);font-weight:700;font-size:4vh;line-height:1;letter-spacing:.15vh;color:#fff;text-transform:uppercase;white-space:nowrap}
+.crc em{font-style:normal;font-size:1.4vh;font-weight:600;letter-spacing:.3vh;color:#b9c4e4;text-transform:uppercase;margin-top:.8vh}
+.crg,.crg-pair{flex-shrink:0}
+@media (max-aspect-ratio:4/3){.s-cr .s-h{font-size:min(8.5vh,9vw);white-space:nowrap}.crg{padding:2vh 2.6vh 2.2vh}.crg-row{gap:3vh}.crg-pair{gap:2vw}.crg-pair .crg{min-width:0}.crc b{font-size:min(3.2vh,4.2vw)}.crm{width:7.5vh;height:7.5vh;font-size:3vh}}
 @media (prefers-reduced-motion:reduce){.attract *{animation-duration:.01s!important}}
 .sp-badge{display:inline-flex;align-items:center;gap:9px;margin:10px 0 0;padding:4px 12px 4px 4px;border-radius:30px;background:rgba(245,196,81,.1);border:1px solid rgba(245,196,81,.35);font-size:12px;color:#dfe6ff}
 .sp-badge img{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:1px solid var(--gold)}
@@ -1695,7 +1695,8 @@ function attractHTML(){
     <div class="scene s-sp"><div class="s-k">With thanks to</div><div class="s-h">Our Sponsors</div><div class="sp-stage"><div class="sp-rays"></div><div class="sp-podium"></div>${sp}<div class="sp-spark"></div></div><div class="sp-cap"><div class="sp-cn"></div><div class="sp-cr"></div></div></div>
     <div class="scene s-tm"><div class="s-k">${S.teams.length} teams &middot; 1 trophy</div><div class="s-h">The Contenders</div><div class="tm-row">${tm}</div></div>
     <div class="scene s-ss"><div class="s-k">Trident Premier League &middot; Season 1</div><div class="s-h">The Battle Begins</div><div class="ss-date"><small>League kicks off</small>${EVENT.league}<em>Tentative date</em></div><div class="ss-stats"><div><b>${DATA.length}</b>Players</div><div><b>${S.teams.length}</b>Teams</div><div><b>${inr(S.cfg.base)}</b>Base price</div><div><b>${inr(S.cfg.purse)}</b>Purse per team</div></div></div>
-    ${pl.length?`<div class="scene s-pl"><div class="s-k">${DATA.length} players &middot; one auction</div><div class="s-h">Meet the Players</div><div class="pl-grid">${pl.map((p,i)=>`<div class="plc" style="--i:${i}"><img src="${p.photo}" alt=""><span>${esc(p.name)}</span></div>`).join('')}</div><div class="cr"><div class="cr-col"><small>Developed &amp; Consulted by</small><div class="cr-names"><div><b>Vipulpratap Singh</b><em>Tech Consultant</em></div><div><b>Kishan Panchal</b><em>Tech Consultant</em></div></div></div><i class="cr-sep"></i><div class="cr-col"><small>Organized by</small><div class="cr-names"><div><b>Keyur Bagra</b></div></div></div><i class="cr-sep"></i><div class="cr-col"><small>Supported by</small><div class="cr-names"><div><b>Divyanshu Lath</b></div></div></div></div></div>`:`<div class="scene s-pl"><div class="s-k">Trident Premier League &middot; Season 1</div><div class="s-h">The Team Behind TPL</div><div class="cr"><div class="cr-col"><small>Developed &amp; Consulted by</small><div class="cr-names"><div><b>Vipulpratap Singh</b><em>Tech Consultant</em></div><div><b>Kishan Panchal</b><em>Tech Consultant</em></div></div></div><i class="cr-sep"></i><div class="cr-col"><small>Organized by</small><div class="cr-names"><div><b>Keyur Bagra</b></div></div></div><i class="cr-sep"></i><div class="cr-col"><small>Supported by</small><div class="cr-names"><div><b>Divyanshu Lath</b></div></div></div></div></div>`}
+    ${pl.length?`<div class="scene s-pl"><div class="s-k">${DATA.length} players &middot; one auction</div><div class="s-h">Meet the Players</div><div class="pl-grid">${pl.map((p,i)=>`<div class="plc" style="--i:${i}"><img src="${p.photo}" alt=""><span>${esc(p.name)}</span></div>`).join('')}</div></div>`:''}
+    <div class="scene s-cr"><div class="s-k">Trident Premier League &middot; Season 1</div><div class="s-h">The Team Behind TPL</div><div class="crg crg-top"><small>Developed &amp; Consulted by</small><div class="crg-row"><div class="crc" style="--d:0"><span class="crm">VS</span><b>Vipulpratap Singh</b><em>Tech Consultant</em></div><div class="crc" style="--d:1"><span class="crm">KP</span><b>Kishan Panchal</b><em>Tech Consultant</em></div></div></div><div class="crg-pair"><div class="crg"><small>Organized by</small><div class="crg-row"><div class="crc" style="--d:2"><span class="crm">KB</span><b>Keyur Bagra</b></div></div></div><div class="crg"><small>Supported by</small><div class="crg-row"><div class="crc" style="--d:3"><span class="crm">DL</span><b>Divyanshu Lath</b></div></div></div></div></div>
   </div>
   <div class="at-bottom"><div class="at-dots"></div><button class="at-cta" onclick="hideAttract()">Start the auction <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   <div class="at-tick"><div class="at-track">${tick}<em>&#9670;</em>${tick}<em>&#9670;</em></div></div>`;
@@ -1716,7 +1717,7 @@ function nextScene(manual, dir, to){
   attractScene = to!=null ? to : (attractScene+(dir||1)+sc.length)%sc.length;
   sc.forEach((x,i)=>x.classList.toggle('on',i===attractScene));
   a.querySelectorAll('.at-dots i').forEach((x,i)=>x.classList.toggle('on',i===attractScene));
-  clearTimeout(attractT); attractT=setTimeout(()=>nextScene(), sc[attractScene].classList.contains('s-sp')?SPONSORS.length*2600+600:sc[attractScene].classList.contains('s-pl')?10000:7500);
+  clearTimeout(attractT); attractT=setTimeout(()=>nextScene(), sc[attractScene].classList.contains('s-sp')?SPONSORS.length*2600+600:sc[attractScene].classList.contains('s-pl')?10000:sc[attractScene].classList.contains('s-cr')?9000:7500);
   clearInterval(spT); if(sc[attractScene].classList.contains('s-sp')){ spK=0; spPos(); spT=setInterval(()=>{spK++; spPos(); amChime();},2600); }
   amWhoosh();
 }
