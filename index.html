@@ -1724,25 +1724,80 @@ function amStart(){
   if(!S.sound||AM||$('#attract').classList.contains('hidden')) return;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume().catch(()=>{}); }catch(e){return;}
   if(MUSIC&&MUSIC.blob){ AM=amCustom(); return; }
-  const m=AC.createGain(), comp=AC.createDynamicsCompressor(); m.gain.setValueAtTime(0,AC.currentTime); m.gain.linearRampToValueAtTime(.55,AC.currentTime+1.5); m.connect(fxBus());
+  const m=AC.createGain(), comp=AC.createDynamicsCompressor(); m.gain.setValueAtTime(0,AC.currentTime); m.gain.linearRampToValueAtTime(.7,AC.currentTime+1.5); m.connect(fxBus()); try{ const hall=AC.createConvolver(), hs=AC.createGain(); hall.buffer=hallIR(); hs.gain.value=.3; m.connect(hs).connect(hall).connect(fxBus()); }catch(e){}
   AM={m,next:AC.currentTime+.15,step:0}; AM.timer=setInterval(amSched,90);
 }
 function amVoice(f,t,dur,type,g,cut){ const o=AC.createOscillator(), a=AC.createGain(); o.type=type; o.frequency.value=f; let n=o; if(cut){const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=cut; o.connect(lp); n=lp;} n.connect(a); a.connect(AM.m); a.gain.setValueAtTime(.0001,t); a.gain.linearRampToValueAtTime(g,t+Math.min(.35,dur*.3)); a.gain.exponentialRampToValueAtTime(.0001,t+dur); o.start(t); o.stop(t+dur+.05); }
 function amKick(t){ const o=AC.createOscillator(), a=AC.createGain(); o.frequency.setValueAtTime(125,t); o.frequency.exponentialRampToValueAtTime(42,t+.2); a.gain.setValueAtTime(.45,t); a.gain.exponentialRampToValueAtTime(.001,t+.32); o.connect(a); a.connect(AM.m); o.start(t); o.stop(t+.34); }
 function amNoise(t,dur,g,type,f){ const sN=AC.createBufferSource(); sN.buffer=AM.nb; const fl=AC.createBiquadFilter(); fl.type=type; fl.frequency.value=f; const a=AC.createGain(); a.gain.setValueAtTime(g,t); a.gain.exponentialRampToValueAtTime(.0001,t+dur); sN.connect(fl); fl.connect(a); a.connect(AM.m); sN.start(t,Math.random()); sN.stop(t+dur+.05); return {fl,a}; }
-const AM_ROOTS=[40,36,43,38], AM_TRI=[[64,67,71],[60,64,67],[62,67,71],[62,66,69]], AM_HOOK=[[12,12,10,7,10,12,15,12],[12,10,7,5,7,10,7,7]];
+/* ---- poster anthem: original orchestral stadium theme (brass, strings, choir, dhol, timpani) ---- */
+let HALL=null;
+function hallIR(){ if(HALL&&HALL.sampleRate===AC.sampleRate) return HALL; const len=Math.floor(AC.sampleRate*2.6), b=AC.createBuffer(2,len,AC.sampleRate);
+  for(let c=0;c<2;c++){ const dd=b.getChannelData(c); for(let i=0;i<len;i++){ const k=i/len; dd[i]=(Math.random()*2-1)*Math.pow(1-k,2.4)*(i<AC.sampleRate*.012?i/(AC.sampleRate*.012):1); } } return HALL=b; }
+const ORC={
+  brass(t,n,dur,out,v=1){ const f=mf(n), lp=AC.createBiquadFilter(), a=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain();
+    lp.type='lowpass'; lp.Q.value=1.1; lp.frequency.setValueAtTime(450,t); lp.frequency.linearRampToValueAtTime(900+2400*v,t+.07); lp.frequency.exponentialRampToValueAtTime(1100+1200*v,t+.35);
+    a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.042*v,t+.05); a.gain.setValueAtTime(.042*v,t+Math.max(.06,dur-.06)); a.gain.exponentialRampToValueAtTime(.0001,t+dur+.18);
+    lfo.frequency.value=5.2; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(f*.0045,t+Math.min(.35,dur)); lfo.connect(lg);
+    [[-9,1,0],[0,1,0],[9,1,0],[0,.45,-12]].forEach(([c,g,o])=>{ const s=AC.createOscillator(), sg=AC.createGain(); s.type='sawtooth'; const ff=mf(n+o);
+      s.frequency.setValueAtTime(ff*.982,t); s.frequency.linearRampToValueAtTime(ff,t+.045); s.detune.value=c; lg.connect(s.frequency); sg.gain.value=g; s.connect(sg).connect(lp); s.start(t); s.stop(t+dur+.25); });
+    lp.connect(a).connect(out); lfo.start(t); lfo.stop(t+dur+.25); },
+  horns(t,notes,dur,out,v=1){ notes.forEach(n=>ORC.brass(t,n,dur,out,v*.62)); },
+  strings(t,n,dur,out,v=1){ const lp=AC.createBiquadFilter(), a=AC.createGain(); lp.type='lowpass'; lp.frequency.value=2300; lp.Q.value=.4;
+    a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.03*v,t+.012); a.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    [-7,7].forEach(c=>{ const s=AC.createOscillator(); s.type='sawtooth'; s.frequency.value=mf(n); s.detune.value=c; s.connect(lp); s.start(t); s.stop(t+dur+.05); }); lp.connect(a).connect(out); },
+  pad(t,notes,dur,out,v=1){ notes.forEach(n=>{ const lp=AC.createBiquadFilter(), a=AC.createGain(); lp.type='lowpass'; lp.frequency.value=1500;
+    a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.016*v,t+.5); a.gain.setValueAtTime(.016*v,t+dur-.3); a.gain.exponentialRampToValueAtTime(.0001,t+dur+.4);
+    [-10,0,10].forEach(c=>{ const s=AC.createOscillator(); s.type='sawtooth'; s.frequency.value=mf(n); s.detune.value=c; s.connect(lp); s.start(t); s.stop(t+dur+.45); }); lp.connect(a).connect(out); }); },
+  choir(t,notes,dur,out,v=1){ notes.forEach(n=>{ const sum=AC.createGain(), a=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain(); lfo.frequency.value=4.8; lg.gain.value=mf(n)*.006; lfo.connect(lg);
+    [[730,5,1],[1150,6,.6],[2500,8,.25]].forEach(([f,q,g])=>{ const bp=AC.createBiquadFilter(), bg=AC.createGain(); bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=q; bg.gain.value=g; sum.connect(bp).connect(bg).connect(a); });
+    [-12,0,12].forEach(c=>{ const s=AC.createOscillator(); s.type='sawtooth'; s.frequency.value=mf(n); s.detune.value=c; lg.connect(s.frequency); s.connect(sum); s.start(t); s.stop(t+dur+.6); });
+    a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.11*v,t+.4); a.gain.setValueAtTime(.11*v,t+dur-.2); a.gain.exponentialRampToValueAtTime(.0001,t+dur+.5); a.connect(out); lfo.start(t); lfo.stop(t+dur+.6); }); },
+  timp(t,n,out,v=1){ const f=mf(n); osc(t,f*1.02,1.5,'sine',.5*v,f*.98,out,.004); osc(t,f*1.5,.6,'sine',.12*v,f*1.48,out,.004); nz(t,.12,.2*v,'lowpass',350,0,out); },
+  taiko(t,out,v=1){ osc(t,75,.8,'sine',.8*v,44,out,.003); nz(t,.18,.3*v,'lowpass',700,0,out); },
+  swell(t,dur,out,v=1){ const sN=AC.createBufferSource(); sN.buffer=noiseBuf(); sN.loop=true; const hp=AC.createBiquadFilter(), a=AC.createGain(); hp.type='highpass';
+    hp.frequency.setValueAtTime(800,t); hp.frequency.exponentialRampToValueAtTime(5000,t+dur); a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(.16*v,t+dur); a.gain.linearRampToValueAtTime(0,t+dur+.02);
+    sN.connect(hp).connect(a).connect(out); sN.start(t); sN.stop(t+dur+.05); },
+  cym(t,out,v=1){ nz(t,2.2,.18*v,'highpass',5200,0,out); nz(t,.9,.1*v,'bandpass',8000,.6,out); }
+};
+// 16-bar loop at 116 bpm: fanfare intro, dhol verse, full chorus. Original melody.
+const AN={
+  ch:{D:[62,66,69],G:[62,67,71],Bm:[62,66,71],A:[61,64,69],Bb:[62,65,70],C:[64,67,72]},
+  bass:{D:38,G:43,Bm:35,A:33,Bb:34,C:36},
+  prog:['D','D','G','A', 'D','G','Bm','A','D','G','Bm','A', 'D','Bb','C','D'],
+  mel:[ [62,null,69,null,74,null,null,null],[74,76,78,null,76,null,74,null],[79,null,null,null,78,76,74,null],[76,null,null,null,null,null,null,null],
+        null,null,null,null,
+        [74,null,74,76,78,null,76,null],[79,null,78,null,76,null,74,null],[78,null,76,null,74,null,71,null],[73,null,null,null,76,null,null,null],
+        [74,null,78,null,81,null,78,76],[77,null,null,74,70,null,74,null],[76,null,79,null,84,null,79,null],[78,null,null,null,74,null,null,null] ]
+};
 function amSched(){
-  if(!AM) return; const sp=60/128/4, out=AM.m;
-  while(AM.next<AC.currentTime+.3){
-    const t=AM.next, st=AM.step%16, bar=Math.floor(AM.step/16), r=AM_ROOTS[bar%4], fillBar=bar%4===3;
-    if(st===0 && bar%8===0) ROCK.impact(t,out,.8); else if(st===0 && bar%4===0) ROCK.crash(t,out,.7);
-    if(st===0||st===8||(st===10&&!fillBar)||st===3) ROCK.kick(t,out,st===3?.6:.95);
-    if(fillBar && st>=12) ROCK.snare(t,out,.45+(st-12)*.17); else if(st===4||st===12) ROCK.snare(t,out,1);
-    if(st%2===0 && !(fillBar&&st>=12)) ROCK.hat(t,out,st%4===0?.7:.45);
-    if(bar>=2){ if(st===0||st===10) ROCK.power(t,r,sp*5,out,.85); else if(st%2===0) ROCK.power(t,r,sp*1.4,out,.6,true); }
-    if(st===0||st===6||st===8||st===14) amVoice(mf(r-12),t,sp*1.8,'triangle',.2,500);
-    if(bar>=4 && bar%4<2 && (st===0||st===6)) ROCK.brass(t,AM_TRI[bar%4],st===0?.32:.2,out,.9);
-    if(bar>=8 && bar%8>=4 && st%2===0){ const h=AM_HOOK[(bar>>1)&1][st/2]; ROCK.gtr(t,[r+12+h],sp*1.8,out,.55); }
+  if(!AM||AM.custom) return; const sp=60/116/4, out=AM.m;
+  while(AM.next<AC.currentTime+.35){
+    const t=AM.next, st=AM.step%16, b=Math.floor(AM.step/16)%16, cn=AN.prog[b], ch=AN.ch[cn], bs=AN.bass[cn];
+    const intro=b<4, chorus=b>=12, verse=!intro&&!chorus;
+    // melody (brass lead; chorus doubled an octave down)
+    const mel=AN.mel[b]; if(mel && st%2===0){ const k=st/2, n=mel[k]; if(n!=null){ let j=k+1; while(j<8&&mel[j]==null) j++; const dur=(j-k)*2*sp*.94;
+      ORC.brass(t,n,dur,out,chorus?1:.9); if(chorus) ORC.brass(t,n-12,dur,out,.55); } }
+    // harmony
+    if(st===0){
+      if(intro){ ORC.pad(t,ch.map(x=>x-12),16*sp,out,.9); ORC.timp(t,bs+12-12,out,1); if(b===0) ORC.cym(t,out,.6); }
+      if(verse){ ORC.pad(t,ch,16*sp,out,.7); }
+      if(chorus){ ORC.horns(t,ch,16*sp*.95,out,.75); ORC.choir(t,ch.map(x=>x-12),16*sp,out,1); ORC.taiko(t,out,1); ORC.timp(t,bs+12,out,.8); ORC.cym(t,out,b===12?.9:.5); }
+      if(b===4) ORC.cym(t,out,.7);
+    }
+    if(chorus && st===8) ORC.taiko(t,out,.8);
+    if(verse && (st===0||st===10) && b<8) ORC.horns(t,ch,sp*1.6,out,.9);
+    // timpani roll into the theme
+    if(b===3 && st>=8) ORC.timp(t,bs+12,out,.25+(st-8)*.08);
+    // strings ostinato in 8ths: root, fifth, octave, fifth
+    if(!intro && st%2===0){ const arp=[ch[0],ch[2],ch[0]+12,ch[2]]; ORC.strings(t,arp[(st/2)%4]-12,sp*1.7,out,chorus?1:.85); }
+    // low strings and bass
+    if(!intro && (st===0||st===8)) amVoice(mf(bs),t,sp*7.5,'triangle',.16,420);
+    // dhol groove
+    if(!intro){ if([0,3,6,8,11,14].includes(st)) KIT.dagga(t,out,(st%8===0?.85:.6)*(chorus?1:.85)); if([2,5,7,10,13,15].includes(st)) KIT.tilli(t,out,.42); if(chorus&&(st===4||st===12)) KIT.clap(t,out,.38); }
+    // risers before verse and chorus
+    if((b===3||b===11) && st===0) ORC.swell(t,16*sp,out,b===11?1:.7);
+    if(b===12 && st===0) KIT.roar(t,out,.35,2.6);
     AM.next+=sp; AM.step++;
   }
 }
@@ -1761,8 +1816,8 @@ function amStop(){ if(!AM) return; const a=AM; AM=null; clearInterval(a.timer);
   try{ const t=AC.currentTime; a.m.gain.cancelScheduledValues(t); a.m.gain.setValueAtTime(a.m.gain.value,t); a.m.gain.linearRampToValueAtTime(0,t+.8); }catch(e){}
   setTimeout(()=>{ try{a.m.disconnect();}catch(e){} },1000); }
 function amWhoosh(){ if(!AM||AM.custom||AC.state!=='running') return; const t=AC.currentTime+.03; const hero=$('#attract .scene.on.s-hero');
-  if(hero){ ROCK.impact(t,AM.m,1); ROCK.power(t,40,1.4,AM.m,1); ROCK.brass(t,[64,67,71,76],1,AM.m,1); } else { ROCK.fill(t,AM.m,.8); ROCK.impact(t+.7,AM.m,.7); } }
-function amChime(){ if(!AM||AM.custom||AC.state!=='running') return; const t=AC.currentTime+.02; ROCK.tom(t,AM.m,.8,170); ROCK.tom(t+.12,AM.m,.8,120); ROCK.crash(t+.24,AM.m,.45); }
+  if(hero){ ORC.taiko(t,AM.m,1); ORC.timp(t,38,AM.m,.9); ORC.horns(t,[62,66,69,74],.9,AM.m,1); ORC.cym(t,AM.m,.6); } else { ORC.swell(t-.02,.5,AM.m,.5); ORC.taiko(t+.5,AM.m,.6); } }
+function amChime(){ if(!AM||AM.custom||AC.state!=='running') return; const t=AC.currentTime+.02; [86,90,93].forEach((n,i)=>osc(t+i*.07,mf(n),.9,'sine',.05,0,AM.m,.004)); }
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(AM&&AC&&AC.state==='suspended') AC.resume().catch(()=>{}); },true));
 function startParticles(){
   const c=$('#attract .at-canvas'); if(!c) return; const x=c.getContext('2d'); let W=c.width=innerWidth, H=c.height=innerHeight;
