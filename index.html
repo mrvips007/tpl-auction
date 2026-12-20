@@ -730,6 +730,16 @@ body.shake .cel-card{animation:shakeIt .5s 1.05s}
 .tmc.card .tm-p{font-size:1.5vh}
 .s-tm .tm-row:has(.card){gap:2.2vw;align-items:flex-start}
 @media (max-aspect-ratio:4/3){.tm-card{height:27vh}.tmc.card .tm-n{font-size:2vh;max-width:22vh}}
+.form .row3.trow{grid-template-columns:62px 2fr 90px;align-items:center}
+.tph{position:relative;width:62px;height:82px;border-radius:9px;overflow:hidden;cursor:pointer;border:2px solid var(--tc);background:#0b1633;display:grid;place-items:center}
+.tph img{width:100%;height:100%;object-fit:cover}.tph b{font-family:var(--disp);font-size:22px;color:#fff}
+.tph span{position:absolute;left:0;right:0;bottom:0;font-size:10px;font-weight:700;text-align:center;padding:2px 0;background:rgba(5,10,28,.78);color:#fff;letter-spacing:.5px}
+.tph:hover{box-shadow:0 0 0 3px rgba(245,196,81,.35)}
+.tpr{font-size:11px;padding:0;margin-top:4px;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer}
+.tav{flex:none;display:inline-block;width:22px;height:29px;border-radius:5px;background:#0b1633 50% 30%/cover no-repeat;border:1.5px solid var(--tc);box-shadow:0 2px 6px rgba(0,0,0,.45);vertical-align:middle}
+.tav.md{width:30px;height:40px;border-radius:6px}.tav.lg{width:60px;height:80px;border-radius:9px;border-width:2px}
+.cel-team .tav{width:1.15em;height:1.5em;margin-right:.35em;vertical-align:-.3em;border-radius:.18em}
+.r-team .tav{margin-right:8px;vertical-align:-8px}
 </style>
 </head>
 <body>
@@ -966,12 +976,13 @@ function renderTiles(){
   $('#namesTg').classList.toggle('on', !!S.showNames);
 }
 function renderTeams(){
+  teamCss();
   const c=S.cur, last=c&&c.bids[c.bids.length-1], live=c&&status(c.no)==='open';
   let h = `<div class="lbl">Team purses <span>${inr(S.cfg.purse)} each</span></div>`;
   h += S.teams.map(t=>{
     const ts=tstats(t), pct=Math.max(0, ts.left/S.cfg.purse*100), lead=live&&last&&last.team===t.id;
     return `<button class="team ${lead?'lead':''}" style="--tc:${t.color}" onclick="showSquad('${t.id}')">
-      <div class="team-top"><span class="tdot"></span><span class="team-name">${esc(t.name)}</span><span class="team-count">${ts.list.length} ${ts.list.length===1?'player':'players'}</span></div>
+      <div class="team-top">${tAv(t)}<span class="team-name">${esc(t.name)}</span><span class="team-count">${ts.list.length} ${ts.list.length===1?'player':'players'}</span></div>
       <div class="team-left">${inr(ts.left)}<small>left</small></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="team-foot"><span>Spent ${inr(ts.spent)}</span><span>${ts.full?'Squad full':'Max bid '+inr(ts.max)}</span></div>
@@ -1127,7 +1138,7 @@ function renderBid(pop){
   const no=S.cur.no, s=status(no);
   if(s==='sold'){
     const x=S.sales[no], t=team(x.team)||{name:'Unknown team',color:'#888'};
-    el.innerHTML=`<div class="result" style="--tc:${t.color}"><div class="stamp grunge">${x.ret?'RETAINED':'BIK GAYA!'}</div><div class="r-team">${esc(t.name)}</div><div class="r-price">${x.ret?(x.price?inr(x.price)+' <small>retained at base price</small>':'Free <small>retained</small>'):inr(x.price)}</div></div>
+    el.innerHTML=`<div class="result" style="--tc:${t.color}"><div class="stamp grunge">${x.ret?'RETAINED':'BIK GAYA!'}</div><div class="r-team">${tAv(t,'md','')}${esc(t.name)}</div><div class="r-price">${x.ret?(x.price?inr(x.price)+' <small>retained at base price</small>':'Free <small>retained</small>'):inr(x.price)}</div></div>
       <div class="bid-actions">${x.ret?`<button class="btn ghost" onclick="releaseRetain(${no},true)">Release</button>`:`<button class="btn ghost" onclick="undoSale(${no})">Undo sale</button>`}<button class="btn gold" style="flex:1" onclick="closePlayer()">Next chit</button></div>`;
     return;
   }
@@ -1263,6 +1274,29 @@ async function goHome(){
   closeModal(); hideCel(); if(!$('#zoom')?.classList.contains('hidden')) try{closeZoom();}catch(e){}
   document.body.classList.remove('drawer'); if(S.cur) closePlayer(); else renderAll(); scrollTo({top:0,behavior:'smooth'});
 }
+/* ---------- team photos (Settings) ---------- */
+function teamPhoto(t){ return t&&(PHOTOS['team:'+t.id]||TEAMCARDS[t.id])||null; }
+let tavSig='';
+function teamCss(){
+  const sig=S.teams.map(t=>{const u=teamPhoto(t); return t.id+':'+(u?u.length+u.slice(-24):'')}).join('|'); if(sig===tavSig) return; tavSig=sig;
+  let el=document.getElementById('tavCss'); if(!el){ el=document.createElement('style'); el.id='tavCss'; document.head.appendChild(el); }
+  el.textContent=S.teams.map(t=>{const u=teamPhoto(t); return u?`.tav-${t.id}{background-image:url("${u}")}`:''}).join('\n');
+}
+function tAv(t, cls, fb){ return teamPhoto(t)?`<span class="tav tav-${t.id} ${cls||''}"></span>`:(fb==null?'<span class="tdot"></span>':fb); }
+function teamThumb(t,i){ const u=teamPhoto(t); return `<div class="tph" id="tph${i}" style="--tc:${t.color}" onclick="pickTeamPhoto(${i})" title="Change team photo">${u?`<img src="${u}" alt="">`:`<b>${esc(initials(t.name))}</b>`}<span>${u?'Change':'+ Photo'}</span></div>`; }
+function pickTeamPhoto(i){
+  const t=S.teams[i]; if(!t) return; const fi=$('#fileIn'); fi.value='';
+  fi.onchange=()=>{const f=fi.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{
+      const W=540, H=720, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+      const s=Math.max(W/img.width, H/img.height), w=img.width*s, h=img.height*s; x.fillStyle='#0b1633'; x.fillRect(0,0,W,H); x.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+      const url=cv.toDataURL('image/jpeg',.85), key='team:'+t.id; URL.revokeObjectURL(img.src);
+      (async()=>{ let ok=await idbPut('photos',key,url); if(!ok){try{localStorage.setItem(PHOTO+key,url); ok=true;}catch(e){}}
+        if(ok){ PHOTOS[key]=url; save(); refreshTeamThumb(i); renderAll(); toast('Photo saved for '+t.name); } else toast('Photo could not be stored. Try a smaller image'); })();
+    }; img.src=URL.createObjectURL(f);};
+  fi.click();
+}
+function resetTeamPhoto(i){ const t=S.teams[i]; if(!t) return; const key='team:'+t.id; delete PHOTOS[key]; idbDel('photos',key); try{localStorage.removeItem(PHOTO+key)}catch(e){} save(); refreshTeamThumb(i); renderAll(); toast(TEAMCARDS[t.id]?'Back to the built-in team card':'Team photo removed'); }
+function refreshTeamThumb(i){ const t=S.teams[i], el=$('#tph'+i); if(el) el.outerHTML=teamThumb(t,i); const r=$('#tpr'+i); if(r) r.hidden=!PHOTOS['team:'+t.id]; }
 function closePlayer(){if(spinning) return; stopTimer(); S.cur=null; save(); renderAll();}
 function setStep(i){S.step=i; save(); renderBid();}
 function bid(tid){
@@ -1397,7 +1431,7 @@ function celebrate(no){
   el.innerHTML=`<div class="cel-card"><div class="cel-photo-wrap"><div class="cel-photo">${p.photo?`<img src="${p.photo}" alt="">`:placeholder(p)}</div>
     <div class="cel-stamp"><div class="stamp-big grunge">${s.ret?'RETAINED':'BIK GAYA!'}<small>${esc(t.name)}</small></div></div></div>
     <div><div class="cel-sold">${s.ret?'RETAINED!':'BIK GAYA!'}</div><div class="cel-name">#${p.no} ${esc(p.name)}</div><div class="cel-to">${s.ret?'retained by':'ab khelega'}</div>
-    <div class="cel-team"><i></i>${esc(t.name)}</div><div class="cel-price" id="celPrice">${inr(0)}</div>
+    <div class="cel-team">${tAv(t,'','<i></i>')}${esc(t.name)}</div><div class="cel-price" id="celPrice">${inr(0)}</div>
     <div class="cel-hint">Click anywhere or press Enter to continue</div></div></div>`;
   if(s.ret&&!s.price) $('#celPrice').textContent='FREE'; else countUp($('#celPrice'), s.price); sfx('sold');
   setTimeout(()=>confetti([t.color,'#f5c451','#ffffff','#ffe9a8']), 250);
@@ -1603,14 +1637,14 @@ function closeModal(){$('#modal').classList.add('hidden');}
 const X = '<button class="x" onclick="closeModal()">&times;</button>';
 function showSquad(tid){
   const t=team(tid), ts=tstats(t);
-  openModal(`<div class="m-head" style="--tc:${t.color}"><span class="tdot" style="width:14px;height:14px;border-radius:50%;background:${t.color}"></span><h2>${esc(t.name)}</h2><span class="sp"></span>${X}</div>
+  openModal(`<div class="m-head" style="--tc:${t.color}">${tAv(t,'lg','<span class="tdot" style="width:14px;height:14px;border-radius:50%;background:'+t.color+'"></span>')}<h2>${esc(t.name)}</h2><span class="sp"></span>${X}</div>
     <div class="note" style="margin-bottom:16px">${ts.list.length} players bought &middot; Spent ${inr(ts.spent)} &middot; Purse left ${inr(ts.left)}${ts.full?' &middot; Squad full':' &middot; Max next bid '+inr(ts.max)}</div>
     ${ts.list.length?`<div class="sq-big">${ts.list.map(x=>{const p=P(x.no); return `<div class="sq-card"><div class="img" style="cursor:zoom-in;${p.photo?`background-image:url('${p.photo}')`:''}" onclick="openZoom(${x.no},this)">${p.photo?'':placeholder(p)}</div><div class="cap"><span>#${x.no} ${esc(p.name)}${x.ret?' <em class="ret-tag">Retained</em>':''}</span><b>${x.ret&&!x.price?'Free':kInr(x.price)}</b></div></div>`}).join('')}</div>`:'<div class="empty">No players yet.</div>'}`);
 }
 function showResults(){
   const open=DATA.filter(p=>status(p.no)==='open'), uns=DATA.filter(p=>status(p.no)==='unsold');
   openModal(`<div class="m-head"><h2>Auction results</h2><span class="sp"></span><button class="btn ghost" onclick="exportCsv()">Export CSV</button><button class="btn ghost" onclick="window.print()">Print</button>${X}</div>
-    <div class="res-grid">${S.teams.map(t=>{const ts=tstats(t); return `<div class="res-team" style="--tc:${t.color}"><h3><i></i>${esc(t.name)}</h3><div class="res-sub">${ts.list.length} players &middot; Spent ${inr(ts.spent)} &middot; Left ${inr(ts.left)}</div>
+    <div class="res-grid">${S.teams.map(t=>{const ts=tstats(t); return `<div class="res-team" style="--tc:${t.color}"><h3>${tAv(t,'md','<i></i>')}${esc(t.name)}</h3><div class="res-sub">${ts.list.length} players &middot; Spent ${inr(ts.spent)} &middot; Left ${inr(ts.left)}</div>
       ${ts.list.map(x=>{const p=P(x.no); return `<div class="sq"><span class="no">#${x.no}</span>${face(x.no)}<span>${esc(p.name)}${x.ret?' <em class="ret-tag">Retained</em>':''}</span><b>${x.ret&&!x.price?'Free':kInr(x.price)}</b></div>`}).join('')||'<div class="empty">No players yet</div>'}</div>`}).join('')}</div>
     <div class="sec"><h4>Unsold (${uns.length})</h4><div class="chips">${uns.map(p=>`<span class="chip">#${p.no} ${esc(P(p.no).name)}</span>`).join('')||'<span class="empty">None</span>'}</div></div>
     <div class="sec"><h4>Not yet auctioned (${open.length})</h4><div class="chips">${open.map(p=>`<span class="chip">#${p.no} ${esc(P(p.no).name)}</span>`).join('')||'<span class="empty">None</span>'}</div></div>`);
@@ -1627,7 +1661,7 @@ function showSettings(){
   openModal(`<div class="m-head"><h2>Settings</h2><span class="sp"></span>${X}</div>
   <div class="form">
     <div class="lbl" style="margin:0">Teams</div>
-    ${S.teams.map((t,i)=>`<div class="row3"><div class="fld"><label>Team ${i+1}</label><input id="tn${i}" value="${esc(t.name)}"></div><div class="fld"><label>Colour</label><input type="color" id="tc${i}" value="${t.color}"></div></div>`).join('')}
+    ${S.teams.map((t,i)=>`<div class="row3 trow"><div>${teamThumb(t,i)}<button class="tpr" id="tpr${i}" ${PHOTOS['team:'+t.id]?'':'hidden'} onclick="resetTeamPhoto(${i})">Reset</button></div><div class="fld"><label>Team ${i+1}</label><input id="tn${i}" value="${esc(t.name)}"></div><div class="fld"><label>Colour</label><input type="color" id="tc${i}" value="${t.color}"></div></div>`).join('')}
     <div class="row"><div class="fld"><label>Purse per team (\u20B9)</label><input id="cPurse" type="number" value="${c.purse}"></div><div class="fld"><label>Base price (\u20B9)</label><input id="cBase" type="number" value="${c.base}"></div></div>
     <div class="row"><div class="fld"><label>Raise steps (\u20B9, comma separated)</label><input id="cIncs" value="${c.incs.join(', ')}"></div><div class="fld"><label>Max squad size (0 = no limit)</label><input id="cMax" type="number" min="0" value="${c.maxSquad}"></div></div>
     <div class="row"><div class="fld"><label>Roulette spin (seconds, 0 = off)</label><input id="cSpin" type="number" min="0" max="15" step="0.5" value="${c.spin}"></div><div class="fld"><label>Raise timer (seconds, 0 = off)</label><input id="cTimer" type="number" min="0" max="300" step="5" value="${c.timer}"></div></div>
@@ -1827,7 +1861,7 @@ function attractHTML(){
   return attractBody(pl,sp,tm);
 }
 function teamCards(){
-  return S.teams.map((t,i)=>TEAMCARDS[t.id]?`<div class="tmc card" style="--i:${i};--tc:${t.color}"><div class="tm-card"><img src="${TEAMCARDS[t.id]}" alt="${esc(t.name)}"><i class="tm-sh"></i></div><div class="tm-n">${esc(t.name)}</div><div class="tm-p">${inr(S.cfg.purse)} purse</div></div>`:`<div class="tmc" style="--i:${i};--tc:${t.color}"><div class="tm-crest"><span>${esc(t.name.split(/\s+/).filter(w=>w&&!/^ke$/i.test(w)).map(w=>/^\d+$/.test(w)?w:w[0]).join("").toUpperCase().slice(0,4))}</span></div><div class="tm-n">${esc(t.name)}</div><div class="tm-p">${inr(S.cfg.purse)} purse</div></div>`).join('');
+  return S.teams.map((t,i)=>teamPhoto(t)?`<div class="tmc card" style="--i:${i};--tc:${t.color}"><div class="tm-card"><img src="${teamPhoto(t)}" alt="${esc(t.name)}"><i class="tm-sh"></i></div><div class="tm-n">${esc(t.name)}</div><div class="tm-p">${inr(S.cfg.purse)} purse</div></div>`:`<div class="tmc" style="--i:${i};--tc:${t.color}"><div class="tm-crest"><span>${esc(t.name.split(/\s+/).filter(w=>w&&!/^ke$/i.test(w)).map(w=>/^\d+$/.test(w)?w:w[0]).join("").toUpperCase().slice(0,4))}</span></div><div class="tm-n">${esc(t.name)}</div><div class="tm-p">${inr(S.cfg.purse)} purse</div></div>`).join('');
 }
 function attractBody(pl,sp,tm){
   const tick=[`<b>Trident Premier League</b> Season 1`, `Player auction <b>live today</b>`, ...SPONSORS.map(s=>`<b>${esc(s.name)}</b> ${esc(s.role)}`), ...S.teams.map(t=>`<i style="background:${t.color}"></i><b>${esc(t.name)}</b>`), `League from <b>${EVENT.league}</b>`].map(x=>`<span>${x}</span>`).join('<em>&#9670;</em>');
